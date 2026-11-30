@@ -192,7 +192,7 @@ A virtual environment isolates the project's Python packages from those installe
 Create the environment:
 
 ```bash
-python3.11 -m venv .venv
+python3.9 -m venv .venv
 ```
 
 Activate it:
@@ -206,7 +206,7 @@ source .venv/bin/activate
 Create the environment:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.9 -m venv .venv
 ```
 
 Activate it:
@@ -231,7 +231,7 @@ Check the Python version:
 python --version
 ```
 
-It should show Python 3.11.x.
+It should show Python 3.9.x.
 
 **Note:** You must reactivate the virtual environment whenever you open a new terminal that does not automatically activate it.
 
@@ -302,7 +302,7 @@ print(sys.executable)
 print(sys.version)
 ```
 
-The executable path should point to the project's `.venv` directory, and the Python version should be 3.11.x.
+The executable path should point to the project's `.venv` directory, and the Python version should be 3.9.x.
 
 **Important:** Run notebook cells in the correct order, because later cells may depend on variables created earlier.
 
