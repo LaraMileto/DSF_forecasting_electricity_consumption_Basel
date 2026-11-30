@@ -90,49 +90,17 @@ table["lag_mean_5_11"] = consumption.rolling(7).mean().shift(5)
 
 # 4. BASELINE: same weekday last week, with fallbacks
 
-# Main baseline:
-# lag_7 -> lag_14 -> lag_21 -> lag_28
+# lag_7 -> lag_14 -> lag_21 -> lag_28 (always the same weekday,
+# always at least 5 days before the target date).
+# If all four are missing, no value is invented: the script stops
+# below (section 8) and lists the dates, so that the group can agree
+# on a treatment. Same rule as in notebooks 05 and 11.
 
 table["baseline"] = (
     table["lag_7"]
     .fillna(table["lag_14"])
     .fillna(table["lag_21"])
     .fillna(table["lag_28"])
-)
-
-# Final fallback:
-# Historical same-weekday average, using only consumption
-# from at least 7 calendar days before the target.
-#
-# Grouping lag_7 by the target weekday ensures that each
-# average contains only earlier observations of that weekday.
-# expanding() uses observations up to the current target date,
-# whose newest underlying consumption is from d-7.
-
-historical_same_weekday_mean = (
-    table["lag_7"]
-    .groupby(table.index.dayofweek)
-    .transform(
-        lambda s: s.expanding(min_periods=1).mean()
-    )
-)
-
-table["baseline"] = table["baseline"].fillna(
-    historical_same_weekday_mean
-)
-
-# If no previous same-weekday observation exists,
-# use the mean of all consumption observations
-# from at least 5 calendar days before the target.
-
-historical_overall_mean = (
-    consumption.shift(5)
-    .expanding(min_periods=1)
-    .mean()
-)
-
-table["baseline"] = table["baseline"].fillna(
-    historical_overall_mean
 )
 
 # Record whether the prediction required any fallback.
@@ -234,8 +202,9 @@ if len(missing) > 0:
 else:
     print("\nNo missing values in the modeling table.")
 
-# Baseline must still produce a prediction for every
-# observed target date.
+# Baseline must produce a prediction for every observed target date.
+# If lag_7, lag_14, lag_21 and lag_28 are all missing, stop instead of
+# inventing a value (features.csv is not saved).
 
 if table["baseline"].isna().any():
     missing_baseline_dates = table.loc[
@@ -243,8 +212,10 @@ if table["baseline"].isna().any():
     ]
 
     raise ValueError(
-        "Baseline unavailable for these target dates: "
+        "Baseline unavailable (lag_7, lag_14, lag_21 and lag_28 all "
+        "missing) for these target dates: "
         + str(missing_baseline_dates.tolist())
+        + ". Agree on a treatment as a group before modelling."
     )
 
 

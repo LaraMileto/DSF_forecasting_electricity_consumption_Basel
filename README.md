@@ -123,7 +123,7 @@ All features must be checked for availability at the time of prediction to avoid
 | Group | Columns | Reason |
 |---|---|---|
 | Target | `consumption_mwh` | Value to predict |
-| Baseline | `baseline` (`lag_7`, with fallback to `lag_14`, `lag_21`, `lag_28`, then a historical same-weekday average and, if necessary, an eligible historical overall average), `baseline_uses_fallback` | Same-weekday historical benchmark with a predefined fallback for missing consumption observations |
+| Baseline | `baseline` (`lag_7`, with fallback to `lag_14`, `lag_21`, `lag_28`; if all four are missing the script stops instead of inventing a value), `baseline_uses_fallback` | Same-weekday historical benchmark with a predefined fallback for missing consumption observations |
 | Calendar | `weekday`, `is_weekend`, `month`, `is_holiday` (Basel-Stadt), `is_christmas_period` (24 Dec–6 Jan) | Weekends and holidays are 13–20% lower; Christmas-period workdays ~10% lower |
 | Holiday in lags | `lag_7_is_holiday`, `lag_14_is_holiday` | If day t+1−7 was a holiday, `lag_7` is abnormally low (baseline underestimates by 554 MWh on average in 2018–2024) |
 | Weather (forecast) | mean/min/max temperature, precipitation, `heating_degrees` = max(0, 15 − T), `cooling_degrees` = max(0, T − 15) | U-shaped temperature effect, minimum around 11–16 °C |
@@ -132,7 +132,7 @@ All features must be checked for availability at the time of prediction to avoid
 
 Scaling/standardization is deliberately not done here: it must be fitted on each fold's training data only.
 
-**Missing-data handling:** Missing daily electricity consumption targets are excluded from model fitting and evaluation, but missing calendar dates remain represented during lag construction so that lags always correspond to the correct calendar-day offsets. Missing predictor values are preserved in the feature table and handled through preprocessing fitted exclusively on each model's eligible training data. The same-weekday baseline first uses consumption from seven days earlier, then from 14, 21 and 28 days earlier. If none of these observations is available, it uses the historical average for the same weekday based only on eligible earlier observations, followed by an eligible historical overall average if needed. These rules avoid using future consumption information.
+**Missing-data handling:** Missing daily electricity consumption targets are excluded from model fitting and evaluation, but missing calendar dates remain represented during lag construction so that lags always correspond to the correct calendar-day offsets. Missing predictor values are preserved in the feature table and handled through preprocessing fitted exclusively on each model's eligible training data. The same-weekday baseline first uses consumption from seven days earlier, then from 14, 21 and 28 days earlier. If none of these observations is available, `04_prepare_features.py` stops and lists the affected dates instead of inventing a value, so that the group can agree on a treatment. In the frozen dataset `lag_7` is never missing, so no fallback is used. These rules avoid using future consumption information.
 
 ### Step 4 — Baseline and Forecasting Models
 
